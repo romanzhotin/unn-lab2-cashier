@@ -1,0 +1,6 @@
+*.o
+*.out
+main
+unn-lab2
+.vscode/
+receipt.txt
