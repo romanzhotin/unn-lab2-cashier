@@ -33,15 +33,42 @@ static void format_number(char *buf, size_t n, double v) {
     }
 }
 
+/* Длина строки в символах UTF-8 (байты-продолжения 10xxxxxx пропускаем). */
+static size_t utf8_len(const char *s) {
+    size_t n = 0;
+    for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+        if ((*p & 0xC0) != 0x80) n++;
+    }
+    return n;
+}
+
+/* Левое выравнивание: строка + пробелы справа до width символов. */
+static void print_left(FILE *out, const char *s, size_t width) {
+    fputs(s, out);
+    size_t len = utf8_len(s);
+    for (size_t i = len; i < width; i++) fputc(' ', out);
+}
+
+/* Правое выравнивание: пробелы слева + строка до width символов. */
+static void print_right(FILE *out, const char *s, size_t width) {
+    size_t len = utf8_len(s);
+    for (size_t i = len; i < width; i++) fputc(' ', out);
+    fputs(s, out);
+}
+
 void receipt_print(const Receipt *r, FILE *out) {
     if (!r || !out) return;
 
-    /* 47 = 20 + 1 + 8 + 1 + 8 + 1 + 8 — ширина таблицы. */
+    /* Товар(20) + ' ' + Кол-во(8) + ' ' + Ед.(8) + ' ' + Цена(8) + ' ' + Сумма(8) = 56 */
     const char *sep =
-        "-----------------------------------------------\n";
+        "--------------------------------------------------------\n";
 
     fputs(sep, out);
-    fprintf(out, "%-20s %8s %8s %8s\n", "Товар", "Кол-во", "Цена", "Сумма");
+    print_left(out, "Товар", 20);     fputc(' ', out);
+    print_right(out, "Кол-во", 8);    fputc(' ', out);
+    print_left(out, "Ед.", 8);        fputc(' ', out);
+    print_right(out, "Цена", 8);      fputc(' ', out);
+    print_right(out, "Сумма", 8);     fputc('\n', out);
     fputs(sep, out);
 
     for (size_t i = 0; i < r->count; i++) {
@@ -56,12 +83,18 @@ void receipt_print(const Receipt *r, FILE *out) {
         format_number(price_s, sizeof(price_s), p->price);
         format_number(total_s, sizeof(total_s), p->price * p->quantity);
 
-        fprintf(out, "%-20s %8s %8s %8s\n", name, qty_s, price_s, total_s);
+        print_left(out, name, 20);    fputc(' ', out);
+        print_right(out, qty_s, 8);   fputc(' ', out);
+        print_left(out, p->unit, 8);  fputc(' ', out);
+        print_right(out, price_s, 8); fputc(' ', out);
+        print_right(out, total_s, 8); fputc('\n', out);
     }
 
     fputs(sep, out);
 
     char total_s[32];
     format_number(total_s, sizeof(total_s), receipt_total(r));
-    fprintf(out, "Итого:%41s\n", total_s);
+    print_left(out, "Итого:", 48);
+    print_right(out, total_s, 8);
+    fputc('\n', out);
 }

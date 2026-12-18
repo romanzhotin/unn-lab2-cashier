@@ -3,7 +3,7 @@
 
 #define MAX_NAME_LEN    64
 #define MAX_BARCODE_LEN 32
-#define MAX_UNIT_LEN    16
+#define MAX_UNIT_LEN    32
 #define MAX_LINE_LEN    256
 
 #define WAREHOUSE_MAX   256
