@@ -1,4 +1,5 @@
 #include "receipt.h"
+#include "str_utils.h"
 #include <ctype.h>
 #include <stdio.h>
 
@@ -8,6 +9,14 @@ void receipt_init(Receipt *r) {
 
 Status receipt_add(Receipt *r, const Product *p, double qty) {
     if (!r || !p) return ERR_PARSE;
+
+    for (size_t i = 0; i < r->count; i++) {
+        if (str_ieq(r->items[i].barcode, p->barcode)) {
+            r->items[i].quantity += qty;
+            return OK;
+        }
+    }
+
     if (r->count >= RECEIPT_MAX) return ERR_STOCK;
 
     Product copy = *p;
@@ -25,7 +34,6 @@ double receipt_total(const Receipt *r) {
     return sum;
 }
 
-/* Форматирует число с запятой: 105.0 → "105,0". */
 static void format_number(char *buf, size_t n, double v) {
     snprintf(buf, n, "%.1f", v);
     for (char *p = buf; *p; p++) {
@@ -33,7 +41,6 @@ static void format_number(char *buf, size_t n, double v) {
     }
 }
 
-/* Длина строки в символах UTF-8 (байты-продолжения 10xxxxxx пропускаем). */
 static size_t utf8_len(const char *s) {
     size_t n = 0;
     for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
@@ -42,14 +49,12 @@ static size_t utf8_len(const char *s) {
     return n;
 }
 
-/* Левое выравнивание: строка + пробелы справа до width символов. */
 static void print_left(FILE *out, const char *s, size_t width) {
     fputs(s, out);
     size_t len = utf8_len(s);
     for (size_t i = len; i < width; i++) fputc(' ', out);
 }
 
-/* Правое выравнивание: пробелы слева + строка до width символов. */
 static void print_right(FILE *out, const char *s, size_t width) {
     size_t len = utf8_len(s);
     for (size_t i = len; i < width; i++) fputc(' ', out);
@@ -59,7 +64,6 @@ static void print_right(FILE *out, const char *s, size_t width) {
 void receipt_print(const Receipt *r, FILE *out) {
     if (!r || !out) return;
 
-    /* Товар(20) + ' ' + Кол-во(8) + ' ' + Ед.(8) + ' ' + Цена(8) + ' ' + Сумма(8) = 56 */
     const char *sep =
         "--------------------------------------------------------\n";
 

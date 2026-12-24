@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Разбирает строку "barcode;name;price;quantity;unit" в Product. */
 static Status parse_line(char *line, Product *out) {
     char *fields[5];
     int n = 0;
@@ -53,10 +52,13 @@ Status warehouse_load(Warehouse *wh, const char *path) {
     return st;
 }
 
-int warehouse_find(const Warehouse *wh, const char *name) {
-    if (!wh || !name) return -1;
+int warehouse_find(const Warehouse *wh, const char *name_or_barcode) {
+    if (!wh || !name_or_barcode) return -1;
     for (size_t i = 0; i < wh->count; i++) {
-        if (str_ieq(wh->items[i].name, name)) return (int)i;
+        if (str_ieq(wh->items[i].name,    name_or_barcode) ||
+            str_ieq(wh->items[i].barcode, name_or_barcode)) {
+            return (int)i;
+        }
     }
     return -1;
 }
